@@ -70,8 +70,13 @@ final class provider_export_test extends \core_privacy\tests\provider_testcase {
      * @param int|null $rawscore Raw score.
      * @param int|null $maxscore Max score.
      */
-    private function add_xapi_result(\stdClass $cm, int $userid, string $description,
-            ?int $rawscore, ?int $maxscore): void {
+    private function add_xapi_result(
+        \stdClass $cm,
+        int $userid,
+        string $description,
+        ?int $rawscore,
+        ?int $maxscore
+    ): void {
         global $DB;
 
         $DB->insert_record('hvp_xapi_results', (object) [

@@ -25,8 +25,6 @@
 
 namespace mod_hvp;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Class content_user_data handles user data and corresponding db operations.
  *
@@ -35,7 +33,6 @@ defined('MOODLE_INTERNAL') || die();
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class content_user_data {
-
     /**
      * Retrieves ajax parameters for content and update or delete
      * user data depending on params.
@@ -72,12 +69,12 @@ class content_user_data {
     /**
      * Stores content user data
      *
-     * @param $contentid
-     * @param $subcontentid
-     * @param $dataid
-     * @param $data
-     * @param $preload
-     * @param $invalidate
+     * @param int $contentid
+     * @param int $subcontentid
+     * @param int $dataid
+     * @param array $data
+     * @param bool $preload
+     * @param bool $invalidate
      *
      * @throws \coding_exception
      * @throws \dml_exception
@@ -102,11 +99,11 @@ class content_user_data {
             $context = \context_module::instance($cm->id);
         }
 
-        $canSave = has_capability('mod/hvp:savecontentuserdata', $context);
-        $canManage = has_capability('mod/hvp:manage', $context);
-        $writeToState = $dataid === 'state' && $subcontentid === 0;
+        $cansave = has_capability('mod/hvp:savecontentuserdata', $context);
+        $canmanage = has_capability('mod/hvp:manage', $context);
+        $writetostate = $dataid === 'state' && $subcontentid === 0;
         // Check permissions.
-        if (!$canSave || (!$canManage && !$writeToState)) {
+        if (!$cansave || (!$canmanage && !$writetostate)) {
             http_response_code(403);
             \H5PCore::ajaxError(get_string('nopermissiontosavecontentuserdata', 'hvp'));
             return;
@@ -123,8 +120,7 @@ class content_user_data {
                 http_response_code(413);
                 \H5PCore::ajaxError(get_string('contentuserdata_limit_exceeded', 'hvp'));
                 return;
-            }
-            else if ($result === 'rows_exceeded') {
+            } else if ($result === 'rows_exceeded') {
                 http_response_code(403);
                 \H5PCore::ajaxError(get_string('contentuserdata_rows_limit_exceeded', 'hvp'));
                 return;
@@ -136,9 +132,9 @@ class content_user_data {
     /**
      * Return existing content user data
      *
-     * @param $contentid
-     * @param $subcontentid
-     * @param $dataid
+     * @param int $contentid
+     * @param int $subcontentid
+     * @param int $dataid
      *
      * @throws \dml_exception
      */
@@ -151,9 +147,9 @@ class content_user_data {
     /**
      * Get user data for content.
      *
-     * @param $contentid
-     * @param $subcontentid
-     * @param $dataid
+     * @param int $contentid
+     * @param int $subcontentid
+     * @param int $dataid
      *
      * @return mixed
      * @throws \dml_exception
@@ -161,12 +157,14 @@ class content_user_data {
     public static function get_user_data($contentid, $subcontentid, $dataid) {
         global $DB, $USER;
 
-        $result = $DB->get_record('hvp_content_user_data', array(
+        $result = $DB->get_record(
+            'hvp_content_user_data',
+            [
                 'user_id' => $USER->id,
                 'hvp_id' => $contentid,
                 'sub_content_id' => $subcontentid,
-                'data_id' => $dataid
-            )
+                'data_id' => $dataid,
+            ],
         );
 
         return $result;
@@ -175,19 +173,19 @@ class content_user_data {
     /**
      * Save user data for specific content in database.
      *
-     * @param $contentid
-     * @param $subcontentid
-     * @param $dataid
-     * @param $preload
-     * @param $invalidate
-     * @param $data
+     * @param int $contentid
+     * @param int $subcontentid
+     * @param int $dataid
+     * @param bool $preload
+     * @param bool $invalidate
+     * @param array $data
      *
      * @throws \dml_exception
      */
     public static function save_user_data($contentid, $subcontentid, $dataid, $preload, $invalidate, $data) {
         global $DB, $USER;
 
-        // Fetch user limit from config. If not set, default to 1 MB
+        // Fetch user limit from config. If not set, default to 1 MB.
         $limitmb = get_config('mod_hvp', 'content_user_data_limit');
         if ($limitmb === false || $limitmb === null || $limitmb === '') {
             $limitmb = 1;
@@ -201,8 +199,8 @@ class content_user_data {
         // Determine if we should update or insert.
         $update = self::get_user_data($contentid, $subcontentid, $dataid);
 
-        // Only count rows when inserting a new record, and not part of the global flags
-        // Always allow autosave of state
+        // Only count rows when inserting a new record, and not part of the global flags.
+        // Always allow autosave of state.
         if ($update === false && !($dataid === 'state' && $subcontentid === 0)) {
             $rowlimit = get_config('mod_hvp', 'content_user_data_rows_limit');
             if ($rowlimit === false || $rowlimit === null || $rowlimit === '') {
@@ -210,31 +208,33 @@ class content_user_data {
             }
 
             $rowlimit = max(0, (int) $rowlimit);
-            $rowcount = $DB->count_records('hvp_content_user_data', array(
-                'user_id' => $USER->id,
-                'hvp_id' => $contentid,
-            ));
+            $rowcount = $DB->count_records(
+                'hvp_content_user_data',
+                [
+                    'user_id' => $USER->id,
+                    'hvp_id' => $contentid,
+                ]
+            );
 
             if ($rowcount >= $rowlimit) {
                 return 'rows_exceeded';
             }
         }
 
-
         // Wash values to ensure 0 or 1.
         $preload = ($preload === '0' || $preload === 0) ? 0 : 1;
         $invalidate = ($invalidate === '0' || $invalidate === 0) ? 0 : 1;
 
         // New data to be inserted.
-        $newdata = (object)array(
+        $newdata = (object)[
             'user_id' => $USER->id,
             'hvp_id' => $contentid,
             'sub_content_id' => $subcontentid,
             'data_id' => $dataid,
             'data' => $data,
             'preloaded' => $preload,
-            'delete_on_content_change' => $invalidate
-        );
+            'delete_on_content_change' => $invalidate,
+        ];
 
         // Does not exist.
         if ($update === false) {
@@ -247,33 +247,33 @@ class content_user_data {
             // Update old data.
             $DB->update_record('hvp_content_user_data', $newdata);
         }
-        return true; // Successfully inserted or updated a record
+        return true; // Successfully inserted or updated a record.
     }
 
     /**
      * Delete user data with specific content from database
      *
-     * @param $contentid
-     * @param $subcontentid
-     * @param $dataid
+     * @param int $contentid
+     * @param int $subcontentid
+     * @param int $dataid
      *
      * @throws \dml_exception
      */
     public static function delete_user_data($contentid, $subcontentid, $dataid) {
         global $DB, $USER;
 
-        $DB->delete_records('hvp_content_user_data', array(
+        $DB->delete_records('hvp_content_user_data', [
             'user_id' => $USER->id,
             'hvp_id' => $contentid,
             'sub_content_id' => $subcontentid,
-            'data_id' => $dataid
-        ));
+            'data_id' => $dataid,
+        ]);
     }
 
     /**
      * Load user data for specific content
      *
-     * @param $contentid
+     * @param int $contentid
      *
      * @return array User data for specific content if found, else null
      * @throws \dml_exception
@@ -281,16 +281,16 @@ class content_user_data {
     public static function load_pre_loaded_user_data($contentid) {
         global $DB, $USER;
 
-        $preloadeduserdata = array(
-            'state' => '{}'
-        );
+        $preloadeduserdata = [
+            'state' => '{}',
+        ];
 
-        $results = $DB->get_records('hvp_content_user_data', array(
+        $results = $DB->get_records('hvp_content_user_data', [
             'user_id' => $USER->id,
             'hvp_id' => $contentid,
             'sub_content_id' => 0,
-            'preloaded' => 1
-        ));
+            'preloaded' => 1,
+        ]);
 
         // Get data for data ids.
         foreach ($results as $contentuserdata) {
