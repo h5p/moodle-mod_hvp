@@ -471,6 +471,7 @@ $string['invalidtoken'] = 'H5P has received an invalid token. Refresh the page a
 $string['contentnotshared'] = 'H5P activity cannot be shared. Please check your H5P hub registration';
 $string['contentuserdata_limit_exceeded'] = 'This activity has reached its saved data storage limit. Your latest changes could not be saved.';
 $string['contentuserdata_rows_limit_exceeded'] = 'This activity has reached the maximum number of saved data entries allowed for your account.';
+$string['unknown'] = 'Unknown';
 
 // Messaging api.
 $string['messageprovider:confirmation'] = 'Confirmation of your own H5P submissions';
