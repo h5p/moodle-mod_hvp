@@ -596,6 +596,15 @@ function hvp_upgrade_2026102800() {
 }
 
 /**
+ * Migrate from hvp.completionpass to course_modules.completionpassgrade.
+ *
+ * Note: On Moodle sites < 4.0, the migration will happen when possible.
+ */
+function hvp_upgrade_2026120100() {
+    \mod_hvp\task\migrate_completionpass::migrate();
+}
+
+/**
  * Hvp module upgrade function.
  *
  * @param string $oldversion The version we are upgrading from
@@ -623,6 +632,7 @@ function xmldb_hvp_upgrade($oldversion) {
         2020112600,
         2026050600,
         2026102800,
+        2026120100,
     ];
 
     foreach ($upgrades as $version) {
