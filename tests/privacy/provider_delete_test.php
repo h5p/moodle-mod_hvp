@@ -116,22 +116,46 @@ final class provider_delete_test extends \core_privacy\tests\provider_testcase {
         provider::delete_data_for_users($userlist);
 
         // Selected user in the selected activity: deleted.
-        $this->assertFalse($DB->record_exists('hvp_xapi_results',
-            ['content_id' => $cm1->instance, 'user_id' => $user1->id]));
-        $this->assertFalse($DB->record_exists('hvp_content_user_data',
-            ['hvp_id' => $cm1->instance, 'user_id' => $user1->id]));
+        $this->assertFalse(
+            $DB->record_exists(
+                'hvp_xapi_results',
+                ['content_id' => $cm1->instance, 'user_id' => $user1->id]
+            )
+        );
+        $this->assertFalse(
+            $DB->record_exists(
+                'hvp_content_user_data',
+                ['hvp_id' => $cm1->instance, 'user_id' => $user1->id]
+            )
+        );
 
         // Other user in the selected activity: kept.
-        $this->assertTrue($DB->record_exists('hvp_xapi_results',
-            ['content_id' => $cm1->instance, 'user_id' => $user2->id]));
-        $this->assertTrue($DB->record_exists('hvp_content_user_data',
-            ['hvp_id' => $cm1->instance, 'user_id' => $user2->id]));
+        $this->assertTrue(
+            $DB->record_exists(
+                'hvp_xapi_results',
+                ['content_id' => $cm1->instance, 'user_id' => $user2->id]
+            )
+        );
+        $this->assertTrue(
+            $DB->record_exists(
+                'hvp_content_user_data',
+                ['hvp_id' => $cm1->instance, 'user_id' => $user2->id]
+            )
+        );
 
         // Selected user in another activity: kept.
-        $this->assertTrue($DB->record_exists('hvp_xapi_results',
-            ['content_id' => $cm2->instance, 'user_id' => $user1->id]));
-        $this->assertTrue($DB->record_exists('hvp_content_user_data',
-            ['hvp_id' => $cm2->instance, 'user_id' => $user1->id]));
+        $this->assertTrue(
+            $DB->record_exists(
+                'hvp_xapi_results',
+                ['content_id' => $cm2->instance, 'user_id' => $user1->id]
+            )
+        );
+        $this->assertTrue(
+            $DB->record_exists(
+                'hvp_content_user_data',
+                ['hvp_id' => $cm2->instance, 'user_id' => $user1->id]
+            )
+        );
 
         $this->assertEquals(3, $DB->count_records('hvp_xapi_results'));
         $this->assertEquals(3, $DB->count_records('hvp_content_user_data'));
