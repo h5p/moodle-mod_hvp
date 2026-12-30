@@ -182,6 +182,7 @@ class mod_hvp_mod_form extends moodleform_mod {
                 'itemmodule' => 'hvp',
                 'iteminstance' => $content['id'],
                 'courseid' => $defaultvalues['course'],
+                'outcomeid' => null,
             ]);
 
             if (isset($gradeitem) && isset($gradeitem->grademax)) {
