@@ -14,6 +14,18 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * Language file for HVP plugin.
+ *
+ * @package     mod_hvp
+ * @copyright   2016 Joubel AS <contact@joubel.com>
+ * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+// Let codechecker ignore some sniffs for this file as it is perfectly well ordered, just not alphabetically.
+// phpcs:disable moodle.Files.LangFilesOrdering.UnexpectedComment
+// phpcs:disable moodle.Files.LangFilesOrdering.IncorrectOrder
+
 $string['modulename'] = 'Interactive Content';
 $string['modulename_help'] = 'The H5P activity module enables you to create interactive content such as Interactive Videos, Question Sets, Drag and Drop Questions, Multi-Choice Questions, Presentations and much more.
 
@@ -418,6 +430,10 @@ $string['privacy:metadata:hvp_content_user_data:data'] = 'User data that was sto
 $string['privacy:metadata:hvp_content_user_data:preloaded'] = 'Flag determining if data should be pre-loaded into content.';
 $string['privacy:metadata:hvp_content_user_data:delete_on_content_change'] = 'Flag determining if data should be deleted when content changes.';
 
+$string['privacy:metadata:hvp_auth'] = 'Stores temporary mobile authentication records.';
+$string['privacy:metadata:hvp_auth:user_id'] = 'The ID of the user being authenticated.';
+$string['privacy:metadata:hvp_auth:created_at'] = 'The time the authentication record was created.';
+$string['privacy:metadata:hvp_auth:secret'] = 'The temporary token verifier used for mobile authentication.';
 $string['privacy:metadata:hvp_events'] = 'Keeps track of logged H5P events.';
 $string['privacy:metadata:hvp_events:id'] = 'The unique ID of the event.';
 $string['privacy:metadata:hvp_events:user_id'] = 'The ID of the user that performed the action.';

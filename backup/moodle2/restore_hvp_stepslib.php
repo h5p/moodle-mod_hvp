@@ -23,6 +23,8 @@
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+// phpcs:disable PSR1.Classes.ClassDeclaration.MultipleClasses
+
 defined('MOODLE_INTERNAL') || die();
 
 /**
@@ -32,6 +34,13 @@ defined('MOODLE_INTERNAL') || die();
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class restore_hvp_activity_structure_step extends restore_activity_structure_step {
+    /**
+     * Keeps track of the old parent_id of every restored xAPI result so it can
+     * be remapped to the new id once all results have been restored.
+     *
+     * @var array
+     */
+    protected $xapiresultparents = [];
 
     /**
      * Defines restore element's structure
@@ -40,7 +49,7 @@ class restore_hvp_activity_structure_step extends restore_activity_structure_ste
      * @throws base_step_exception
      */
     protected function define_structure() {
-        $paths = array();
+        $paths = [];
         $userinfo = $this->get_setting_value('userinfo');
 
         // Restore activities.
@@ -49,6 +58,9 @@ class restore_hvp_activity_structure_step extends restore_activity_structure_ste
         if ($userinfo) {
             // Restore content state.
             $paths[] = new restore_path_element('content_user_data', '/activity/hvp/content_user_data/entry');
+
+            // Restore xAPI results.
+            $paths[] = new restore_path_element('xapi_result', '/activity/hvp/xapi_results/xapi_result');
         }
 
         // Return the paths wrapped into standard activity structure.
@@ -58,7 +70,7 @@ class restore_hvp_activity_structure_step extends restore_activity_structure_ste
     /**
      * Process H5P, inserting the record into the database.
      *
-     * @param $data
+     * @param array $data
      *
      * @throws base_step_exception
      * @throws dml_exception
@@ -82,7 +94,7 @@ class restore_hvp_activity_structure_step extends restore_activity_structure_ste
     /**
      * Process and inserts content user data.
      *
-     * @param $data
+     * @param array $data
      *
      * @throws dml_exception
      */
@@ -97,14 +109,58 @@ class restore_hvp_activity_structure_step extends restore_activity_structure_ste
     }
 
     /**
+     * Process and inserts an xAPI result.
+     *
+     * The parent_id is a self-reference to another hvp_xapi_results record, so
+     * it cannot be remapped here (the parent may not have been restored yet).
+     * It is stored and remapped in after_execute().
+     *
+     * @param array $data
+     *
+     * @throws dml_exception
+     */
+    protected function process_xapi_result($data) {
+        global $DB;
+
+        $data = (object) $data;
+        $oldid = $data->id;
+        unset($data->id);
+
+        $data->user_id = $this->get_mappingid('user', $data->user_id);
+        $data->content_id = $this->get_new_parentid('hvp');
+
+        // Remember the original parent_id so it can be remapped afterwards.
+        $oldparentid = $data->parent_id;
+        $data->parent_id = null;
+
+        $newid = $DB->insert_record('hvp_xapi_results', $data);
+        $this->set_mapping('hvp_xapi_result', $oldid, $newid);
+
+        if (!empty($oldparentid)) {
+            $this->xapiresultparents[$newid] = $oldparentid;
+        }
+    }
+
+    /**
      * Additional work that needs to be done after steps executions.
      */
     protected function after_execute() {
+        global $DB;
+
         // Add files for intro field.
         $this->add_related_files('mod_hvp', 'intro', null);
 
         // Add hvp related files.
         $this->add_related_files('mod_hvp', 'content', 'hvp');
+
+        // Now that all xAPI results have been restored, remap the parent_id of
+        // sub content results to the new record ids.
+        foreach ($this->xapiresultparents as $newid => $oldparentid) {
+            $newparentid = $this->get_mappingid('hvp_xapi_result', $oldparentid);
+            if ($newparentid) {
+                $DB->set_field('hvp_xapi_results', 'parent_id', $newparentid, ['id' => $newid]);
+            }
+        }
     }
 }
 
@@ -115,7 +171,6 @@ class restore_hvp_activity_structure_step extends restore_activity_structure_ste
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class restore_hvp_libraries_structure_step extends restore_activity_structure_step {
-
     /**
      * Determines if library should be restored.
      *
@@ -164,7 +219,7 @@ class restore_hvp_libraries_structure_step extends restore_activity_structure_st
      * @return array
      */
     protected function define_structure() {
-        $paths = array();
+        $paths = [];
 
         // Restore libraries first.
         $paths[] = new restore_path_element('hvp_library', '/hvp_libraries/library');
@@ -182,7 +237,7 @@ class restore_hvp_libraries_structure_step extends restore_activity_structure_st
     /**
      * Process and insert library record.
      *
-     * @param $data
+     * @param array $data
      *
      * @throws dml_exception
      * @throws restore_step_exception
@@ -217,7 +272,7 @@ class restore_hvp_libraries_structure_step extends restore_activity_structure_st
     /**
      * Process and inserts translations for library.
      *
-     * @param $data
+     * @param array $data
      *
      * @throws dml_exception
      */
@@ -233,8 +288,10 @@ class restore_hvp_libraries_structure_step extends restore_activity_structure_st
                FROM {hvp_libraries_languages}
               WHERE library_id = ?
                 AND language_code = ?',
-              array($data->library_id,
-                    $data->language_code)
+            [
+                $data->library_id,
+                $data->language_code,
+            ]
         );
 
         if (empty($translation)) {
@@ -246,7 +303,7 @@ class restore_hvp_libraries_structure_step extends restore_activity_structure_st
     /**
      * Process and inserts library dependencies.
      *
-     * @param $data
+     * @param  array $data
      *
      * @throws dml_exception
      */
@@ -294,7 +351,7 @@ class restore_hvp_libraries_structure_step extends restore_activity_structure_st
     /**
      * Cache to reduce queries.
      *
-     * @param $library
+     * @param array $library
      * @param null $set
      *
      * @return mixed
@@ -306,7 +363,7 @@ class restore_hvp_libraries_structure_step extends restore_activity_structure_st
 
         $key = $library->machine_name . ' ' . $library->major_version . '.' . $library->minor_version;
         if (is_null($keytoid)) {
-            $keytoid = array();
+            $keytoid = [];
         }
         if ($set !== null) {
             $keytoid[$key] = $set;
@@ -317,9 +374,11 @@ class restore_hvp_libraries_structure_step extends restore_activity_structure_st
                   WHERE machine_name = ?
                     AND major_version = ?
                     AND minor_version = ?',
-                  array($library->machine_name,
-                        $library->major_version,
-                        $library->minor_version)
+                [
+                    $library->machine_name,
+                    $library->major_version,
+                    $library->minor_version,
+                ]
             );
 
             // Non existing = false.
@@ -333,8 +392,8 @@ class restore_hvp_libraries_structure_step extends restore_activity_structure_st
      * Keep track of missing dependencies since libraries aren't inserted
      * in any special order
      *
-     * @param $oldid
-     * @param $newid
+     * @param int $oldid
+     * @param int $newid
      * @param null $setmissing
      *
      * @throws dml_exception
@@ -344,7 +403,7 @@ class restore_hvp_libraries_structure_step extends restore_activity_structure_st
         global $DB;
 
         if (is_null($missingdeps)) {
-            $missingdeps = array();
+            $missingdeps = [];
         }
 
         if ($setmissing !== null) {
@@ -359,8 +418,10 @@ class restore_hvp_libraries_structure_step extends restore_activity_structure_st
                        FROM {hvp_libraries_libraries}
                       WHERE library_id = ?
                         AND required_library_id = ?',
-                      array($missingdep->library_id,
-                            $missingdep->required_library_id)
+                    [
+                        $missingdep->library_id,
+                        $missingdep->required_library_id,
+                    ]
                 );
                 if (empty($dependency)) {
                     $DB->insert_record('hvp_libraries_libraries', $missingdep);
