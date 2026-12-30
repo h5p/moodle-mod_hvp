@@ -41,7 +41,6 @@ class provider implements
     \core_privacy\local\request\core_userlist_provider,
     // This plugin currently implements the original plugin_provider interface.
     \core_privacy\local\request\plugin\provider {
-    use \core_privacy\local\legacy_polyfill;
 
     /**
      * Get the list of contexts that contain user information for the specified user.
@@ -128,6 +127,8 @@ class provider implements
      * @return contextlist $contextlist The contextlist containing the list of contexts used in this plugin.
      */
     public static function get_contexts_for_userid(int $userid): contextlist {
+        global $DB;
+
         $contextlist = new contextlist();
 
         // Context for content_user_data.
